@@ -1,0 +1,4 @@
+{
+  "specs": ["home.spec.ts"],
+  "tag": "@smoke"
+}

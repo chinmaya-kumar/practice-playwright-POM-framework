@@ -1,0 +1,3 @@
+{
+  "specs": ["login.spec.ts", "home.spec.ts"]
+}

@@ -1,0 +1,13 @@
+{
+  "login": {
+    "invalidUser": {
+      "username": "wrong_user",
+      "password": "wrong_pass",
+      "expectedError": "Username and password do not match"
+    }
+  },
+  "home": {
+    "pageTitle": "Products",
+    "expectedItemCount": 6
+  }
+}
