@@ -1,0 +1,4 @@
+[
+  { "username": "ok.user", "fullName": "Valid User", "email": "ok@practice.com", "mobile": "9000000011", "country": "India", "role": "Tester", "status": "Active", "password": "Valid@123" },
+  { "username": "x", "fullName": "Bad Username", "email": "not-an-email", "mobile": "12345", "country": "Mars", "role": "Tester", "status": "Active", "password": "short" }
+]

@@ -1,10 +1,12 @@
 import { test as base, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { HomePage } from '../pages/HomePage';
+import { EmployeePage } from '../pages/EmployeePage';
 
 type PageFixtures = {
   loginPage: LoginPage;
   homePage: HomePage;
+  employeePage: EmployeePage;
 };
 
 export const test = base.extend<PageFixtures>({
@@ -14,6 +16,10 @@ export const test = base.extend<PageFixtures>({
   homePage: async ({ page }, use) => {
     await use(new HomePage(page));
   },
+  employeePage: async({ page }, use) => {
+    await use(new EmployeePage(page));
+  }
+
 });
 
 export { expect };

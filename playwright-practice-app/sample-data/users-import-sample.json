@@ -1,0 +1,8 @@
+{
+  "users": [
+    { "username": "admin", "fullName": "Admin User", "email": "admin@practice.com", "mobile": "9876543210", "country": "India", "role": "Admin", "status": "Active", "password": "admin123" },
+    { "username": "import.one", "fullName": "Imported User One", "email": "import1@practice.com", "mobile": "9000000001", "country": "India", "role": "Tester", "status": "Active", "password": "Import@123" },
+    { "username": "import.two", "fullName": "Imported User Two", "email": "import2@practice.com", "mobile": "9000000002", "country": "UK", "role": "Developer", "status": "Active", "password": "Import@123" },
+    { "username": "import.three", "fullName": "Imported User Three", "email": "import3@practice.com", "mobile": "9000000003", "country": "USA", "role": "Viewer", "status": "Inactive", "password": "Import@123" }
+  ]
+}

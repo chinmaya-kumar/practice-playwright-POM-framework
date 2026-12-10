@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home - Playwright Practice App</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Segoe UI, Arial, sans-serif; margin: 0; background: #f4f6f9; color: #222; }
+  .hero { background: #2d3e50; color: #fff; padding: 28px 24px; }
+  .hero h1 { margin: 0 0 6px; font-size: 26px; }
+  .hero p { margin: 0; color: #c9d6e3; }
+  main { padding: 22px 24px; max-width: 1200px; }
+  .stats { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+  .stat { background: #fff; border: 1px solid #dde1e6; border-radius: 6px; padding: 14px 18px; min-width: 150px; }
+  .stat .stat-value { font-size: 26px; font-weight: bold; color: #2d3e50; }
+  .stat .stat-label { font-size: 13px; color: #666; }
+  h2 { font-size: 18px; color: #2d3e50; margin: 0 0 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 26px; }
+  .card { background: #fff; border: 1px solid #dde1e6; border-radius: 6px; padding: 18px; display: flex; flex-direction: column; }
+  .card h3 { margin: 0 0 8px; font-size: 17px; }
+  .card p { margin: 0 0 14px; font-size: 14px; color: #555; flex: 1; }
+  .btn { padding: 8px 14px; border: none; border-radius: 4px; background: #1f6feb; color: #fff; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block; text-align: center; }
+  .btn:hover { background: #1557c0; }
+  .section-links { background: #fff; border: 1px solid #dde1e6; border-radius: 6px; padding: 16px; columns: 3 220px; font-size: 14px; }
+  .section-links a { display: block; padding: 4px 0; color: #1f6feb; text-decoration: none; }
+  .section-links a:hover { text-decoration: underline; }
+  .welcome { background: #dafbe1; border: 1px solid #4ac26b; border-radius: 6px; padding: 10px 14px; margin-bottom: 18px; font-size: 14px; display: none; }
+  footer { padding: 16px 24px; font-size: 12px; color: #777; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1 id="homeTitle" class="home-title">Playwright UI Automation Practice App</h1>
+  <p id="homeSubtitle">A small web application for practising locators, actions, waits, dialogs, frames, tabs and CRUD flows. No server or install needed.</p>
+</div>
+
+<main>
+  <div id="welcomeBanner" class="welcome">Welcome back, <strong id="welcomeName"></strong>!</div>
+
+  <div class="stats" id="userStats">
+    <div class="stat" id="statTotalCard"><div class="stat-value" id="statTotal">0</div><div class="stat-label">Total users</div></div>
+    <div class="stat" id="statActiveCard"><div class="stat-value" id="statActive">0</div><div class="stat-label">Active users</div></div>
+    <div class="stat" id="statInactiveCard"><div class="stat-value" id="statInactive">0</div><div class="stat-label">Inactive users</div></div>
+    <div class="stat" id="statAdminCard"><div class="stat-value" id="statAdmins">0</div><div class="stat-label">Admins</div></div>
+  </div>
+
+  <h2>Pages</h2>
+  <div class="cards">
+    <div class="card" id="cardPractice">
+      <h3>UI Controls Practice</h3>
+      <p>Text boxes, auto search, dropdowns, list boxes, checkboxes, radio buttons, web tables, frames, tabs, alerts, hover, drag and drop, file upload, delayed elements, shadow DOM and a registration form.</p>
+      <a href="practice.html" class="btn" id="btnOpenPractice">Open UI Practice</a>
+    </div>
+    <div class="card" id="cardUsers">
+      <h3>User Management</h3>
+      <p>List, search, filter and sort users. Add, edit and delete users, export to JSON or CSV, import from JSON and reset to the default data.</p>
+      <a href="users.html" class="btn" id="btnOpenUsers">Open User Management</a>
+    </div>
+    <div class="card" id="cardLogin">
+      <h3>Login</h3>
+      <p>Log in with any active user. Wrong passwords and inactive users show error messages. A successful login redirects to this page.</p>
+      <a href="login.html" class="btn" id="btnOpenLogin">Open Login</a>
+    </div>
+    <div class="card" id="cardNewTab">
+      <h3>New Tab Page</h3>
+      <p>The page that opens in a new tab or popup from the UI Practice page. It has its own small login form.</p>
+      <a href="newtab.html" class="btn" id="btnOpenNewTab" target="_blank">Open in New Tab</a>
+    </div>
+  </div>
+
+  <h2>Jump to a practice section</h2>
+  <div class="section-links" id="sectionLinks">
+    <a href="practice.html#textbox-section" id="lnkSecTextbox">1. Text Boxes</a>
+    <a href="practice.html#autosearch-section" id="lnkSecAutosearch">2. Auto Search</a>
+    <a href="practice.html#dropdown-section" id="lnkSecDropdown">3. Dropdown / Combo Box</a>
+    <a href="practice.html#listbox-section" id="lnkSecListbox">4. List Box / Pick List</a>
+    <a href="practice.html#checkbox-section" id="lnkSecCheckbox">5. Checkbox / Radio Button</a>
+    <a href="practice.html#button-section" id="lnkSecButton">6. Buttons / Links</a>
+    <a href="practice.html#date-section" id="lnkSecDate">7. Date Controls</a>
+    <a href="practice.html#table-section" id="lnkSecTable">8. Web Table</a>
+    <a href="practice.html#frame-section" id="lnkSecFrame">9. Frames</a>
+    <a href="practice.html#tabs-section" id="lnkSecTabs">10. Tabs / New Window</a>
+    <a href="practice.html#alert-section" id="lnkSecAlert">11. Alerts / Confirm / Prompt</a>
+    <a href="practice.html#hover-section" id="lnkSecHover">12. Hover Menu</a>
+    <a href="practice.html#dnd-section" id="lnkSecDnd">13. Drag and Drop</a>
+    <a href="practice.html#upload-section" id="lnkSecUpload">14. File Upload</a>
+    <a href="practice.html#delayed-section" id="lnkSecDelayed">15. Delayed Elements</a>
+    <a href="practice.html#shadow-section" id="lnkSecShadow">16. Shadow DOM</a>
+    <a href="practice.html#form-section" id="lnkSecForm">17. Registration Form</a>
+  </div>
+</main>
+
+<footer id="homeFooter">User data is saved in this browser's local storage. See README.md for details.</footer>
+
+<script src="js/default-users.js"></script>
+<script src="js/user-store.js"></script>
+<script src="js/nav.js"></script>
+<script>
+  function renderStats() {
+    const users = UserStore.list();
+    document.getElementById('statTotal').textContent = users.length;
+    document.getElementById('statActive').textContent = users.filter(u => u.status === 'Active').length;
+    document.getElementById('statInactive').textContent = users.filter(u => u.status === 'Inactive').length;
+    document.getElementById('statAdmins').textContent = users.filter(u => u.role === 'Admin').length;
+    const me = UserStore.currentUser();
+    document.getElementById('welcomeBanner').style.display = me ? 'block' : 'none';
+    document.getElementById('welcomeName').textContent = me ? me.fullName : '';
+  }
+  renderStats();
+  UserStore.onChange(renderStats);
+</script>
+</body>
+</html>

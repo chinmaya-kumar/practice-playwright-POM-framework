@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures/fixtures';
-import { readTestData } from '../utils/dataReader';
+// import { readTestData } from '../utils/dataReader';
 
-const data = readTestData().home;
+// const data = readTestData().home;
 
 test.describe('Home page', { tag: ['@smoke', '@regression'] }, () => {
   test('shows products', async ({ homePage }) => {

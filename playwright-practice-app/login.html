@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - Playwright Practice App</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Segoe UI, Arial, sans-serif; margin: 0; background: #f4f6f9; color: #222; }
+  .login-wrap { display: flex; justify-content: center; padding: 50px 16px; }
+  .login-card { background: #fff; border: 1px solid #dde1e6; border-radius: 8px; padding: 26px 28px; width: 380px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+  .login-card h1 { margin: 0 0 4px; font-size: 22px; color: #2d3e50; }
+  .login-card .sub { margin: 0 0 18px; font-size: 13px; color: #666; }
+  .form-row { margin-bottom: 14px; }
+  .form-row label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .form-row input[type=text], .form-row input[type=password] { width: 100%; padding: 8px 10px; border: 1px solid #b8c0c8; border-radius: 4px; font-size: 14px; }
+  .form-row input.invalid { border-color: #d73a49; }
+  .inline { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .inline label { font-weight: normal; display: inline; }
+  .btn { width: 100%; padding: 10px; border: none; border-radius: 4px; background: #1f6feb; color: #fff; cursor: pointer; font-size: 15px; }
+  .btn:hover { background: #1557c0; }
+  .btn:disabled { background: #9aa5b1; cursor: not-allowed; }
+  .message { margin-top: 14px; padding: 9px 12px; border-radius: 4px; font-size: 14px; display: none; }
+  .message.error { display: block; background: #ffebe9; color: #a40e26; border: 1px solid #ff8182; }
+  .message.success { display: block; background: #dafbe1; color: #116329; border: 1px solid #4ac26b; }
+  .message.info { display: block; background: #ddf4ff; color: #0550ae; border: 1px solid #54aeff; }
+  .links { margin-top: 18px; font-size: 13px; text-align: center; }
+  .links a { color: #1f6feb; text-decoration: none; margin: 0 6px; }
+  .hint { font-size: 12px; color: #666; margin-top: 14px; border-top: 1px solid #eee; padding-top: 10px; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #fff; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="login-wrap">
+  <div class="login-card" id="loginCard">
+    <h1 id="loginTitle">Sign in</h1>
+    <p class="sub" id="loginSubtitle">Use any active user from User Management.</p>
+    <form id="loginForm" class="login-form" novalidate>
+      <div class="form-row">
+        <label for="loginUsername">Username</label>
+        <input type="text" id="loginUsername" class="login-input" name="username" autocomplete="username" placeholder="Enter username">
+      </div>
+      <div class="form-row">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" class="login-input" name="password" autocomplete="current-password" placeholder="Enter password">
+      </div>
+      <div class="form-row inline">
+        <span><input type="checkbox" id="chkShowPassword" class="login-check"> <label for="chkShowPassword">Show password</label></span>
+        <span><input type="checkbox" id="chkRememberMe" class="login-check"> <label for="chkRememberMe">Remember me</label></span>
+      </div>
+      <button type="submit" id="btnLogin" class="btn login-btn">Login</button>
+    </form>
+    <div id="loginMessage" class="message" role="alert"></div>
+    <div class="links">
+      <a href="practice.html#form-section" id="lnkRegister">Create an account</a> |
+      <a href="users.html" id="lnkManageUsers">Manage users</a> |
+      <a href="index.html" id="lnkHome">Home</a>
+    </div>
+    <p class="hint" id="loginHint">Default login: <strong>admin</strong> / <strong>admin123</strong>. More users are listed in README.md.</p>
+  </div>
+</div>
+
+<script src="js/default-users.js"></script>
+<script src="js/user-store.js"></script>
+<script src="js/nav.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const msg = $('loginMessage');
+  function show(type, html) { msg.className = 'message ' + type; msg.innerHTML = html; }
+
+  // messages from other pages
+  const params = new URLSearchParams(location.search);
+  if (params.get('loggedOut')) show('info', '<span id="logoutMessage">You have been logged out.</span>');
+
+  // remember me
+  const remembered = UserStore.rememberedUsername();
+  if (remembered) { $('loginUsername').value = remembered; $('chkRememberMe').checked = true; }
+
+  $('chkShowPassword').onchange = e => $('loginPassword').type = e.target.checked ? 'text' : 'password';
+
+  $('loginForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const u = $('loginUsername').value.trim(), p = $('loginPassword').value;
+    $('loginUsername').classList.toggle('invalid', !u);
+    $('loginPassword').classList.toggle('invalid', !p);
+    if (!u || !p) { show('error', '<span id="loginError">Username and password are required</span>'); return; }
+
+    // small delay so you can practise waiting for the result
+    $('btnLogin').disabled = true;
+    $('btnLogin').innerHTML = '<span class="spinner" id="loginSpinner"></span>Signing in...';
+    setTimeout(() => {
+      const res = UserStore.login(u, p);
+      $('btnLogin').disabled = false;
+      $('btnLogin').textContent = 'Login';
+      if (!res.ok) { show('error', `<span id="loginError"></span>`); $('loginError').textContent = res.error; return; }
+      UserStore.rememberUsername($('chkRememberMe').checked ? u : '');
+      show('success', `<span id="loginSuccess">Login successful. Welcome <span id="loginUserName"></span>! Redirecting to Home...</span>`);
+      $('loginUserName').textContent = res.user.fullName;
+      if (window.refreshNav) refreshNav();
+      setTimeout(() => location.href = 'index.html', 1500);
+    }, 600);
+  });
+</script>
+</body>
+</html>

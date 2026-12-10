@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Playwright UI Practice Page</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Segoe UI, Arial, sans-serif; margin: 0; background: #f4f6f9; color: #222; }
+  header { background: #2d3e50; color: #fff; padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 22px; }
+  nav.toc { background: #fff; padding: 10px 24px; border-bottom: 1px solid #ddd; font-size: 13px; line-height: 1.9; }
+  nav.toc a { margin-right: 12px; color: #1f6feb; text-decoration: none; }
+  main { padding: 20px 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 18px; }
+  section.card { scroll-margin-top: 56px; background: #fff; border: 1px solid #dde1e6; border-radius: 6px; padding: 16px; }
+  section.card.wide { grid-column: 1 / -1; }
+  section.card h2 { margin: 0 0 12px; font-size: 17px; color: #2d3e50; border-bottom: 2px solid #e8ecf0; padding-bottom: 6px; }
+  label { display: inline-block; min-width: 120px; font-size: 14px; }
+  .row { margin-bottom: 10px; }
+  input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], textarea, select {
+    padding: 6px 8px; border: 1px solid #b8c0c8; border-radius: 4px; font-size: 14px; }
+  input[type=text], input[type=email], input[type=password], input[type=number], textarea { width: 260px; }
+  .btn { padding: 7px 14px; border: none; border-radius: 4px; background: #1f6feb; color: #fff; cursor: pointer; font-size: 14px; margin: 2px; }
+  .btn:hover { background: #1557c0; }
+  .btn:disabled { background: #9aa5b1; cursor: not-allowed; }
+  .btn.secondary { background: #6c757d; }
+  .btn.danger { background: #d73a49; }
+  .btn.success { background: #2da44e; }
+  .output { margin-top: 8px; padding: 6px 8px; background: #f0f4f8; border-left: 3px solid #1f6feb; font-size: 13px; min-height: 28px; }
+  .hint { font-size: 12px; color: #666; }
+
+  /* Auto search */
+  .autocomplete { position: relative; display: inline-block; }
+  .suggestions { position: absolute; top: 100%; left: 0; width: 260px; background: #fff; border: 1px solid #b8c0c8; list-style: none; margin: 0; padding: 0; max-height: 180px; overflow-y: auto; z-index: 10; display: none; }
+  .suggestions li { padding: 6px 8px; cursor: pointer; font-size: 14px; }
+  .suggestions li:hover, .suggestions li.active { background: #e7f0fd; }
+
+  /* Custom dropdown */
+  .custom-dropdown { position: relative; display: inline-block; width: 220px; }
+  .custom-dropdown .dropdown-toggle { width: 100%; text-align: left; background: #fff; color: #222; border: 1px solid #b8c0c8; }
+  .custom-dropdown .dropdown-menu { position: absolute; top: 100%; left: 0; width: 100%; background: #fff; border: 1px solid #b8c0c8; list-style: none; padding: 0; margin: 0; display: none; z-index: 10; }
+  .custom-dropdown .dropdown-menu.open { display: block; }
+  .custom-dropdown .dropdown-item { padding: 6px 10px; cursor: pointer; font-size: 14px; }
+  .custom-dropdown .dropdown-item:hover { background: #e7f0fd; }
+
+  /* Pick list */
+  .picklist { display: flex; align-items: center; gap: 10px; }
+  .picklist select { width: 170px; height: 150px; }
+  .picklist .controls { display: flex; flex-direction: column; }
+
+  /* Web table */
+  table.web-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.web-table th, table.web-table td { border: 1px solid #dde1e6; padding: 6px 8px; text-align: left; }
+  table.web-table th { background: #2d3e50; color: #fff; cursor: pointer; user-select: none; }
+  table.web-table tbody tr:nth-child(even) { background: #f8f9fb; }
+  table.web-table tr.selected { background: #fff7d6 !important; }
+  .pagination { margin-top: 8px; }
+  .pagination button.active { background: #2d3e50; }
+
+  /* Calendar */
+  .calendar { display: none; position: absolute; background: #fff; border: 1px solid #b8c0c8; padding: 8px; z-index: 20; width: 240px; }
+  .calendar.open { display: block; }
+  .calendar .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .calendar .cal-header button { background: none; border: none; cursor: pointer; font-size: 16px; }
+  .calendar .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 13px; }
+  .calendar .cal-grid .day-name { font-weight: bold; color: #666; }
+  .calendar .cal-grid .day { padding: 4px 0; cursor: pointer; border-radius: 3px; }
+  .calendar .cal-grid .day:hover { background: #e7f0fd; }
+  .calendar .cal-grid .day.today { border: 1px solid #1f6feb; }
+
+  /* Tabs */
+  .tabs { display: flex; border-bottom: 2px solid #dde1e6; }
+  .tab-btn { padding: 8px 16px; border: none; background: none; cursor: pointer; font-size: 14px; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+  .tab-btn.active { border-bottom-color: #1f6feb; color: #1f6feb; font-weight: bold; }
+  .tab-panel { display: none; padding: 12px 0; }
+  .tab-panel.active { display: block; }
+
+  /* Hover menu */
+  .menu-bar { display: flex; list-style: none; margin: 0; padding: 0; background: #2d3e50; }
+  .menu-bar > li { position: relative; }
+  .menu-bar > li > a { display: block; padding: 10px 16px; color: #fff; text-decoration: none; font-size: 14px; }
+  .menu-bar > li:hover > a { background: #3f5770; }
+  .submenu { display: none; position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid #dde1e6; list-style: none; padding: 0; margin: 0; min-width: 160px; z-index: 30; }
+  .menu-bar > li:hover > .submenu { display: block; }
+  .submenu li { position: relative; }
+  .submenu li a { display: block; padding: 8px 12px; color: #222; text-decoration: none; font-size: 14px; }
+  .submenu li a:hover { background: #e7f0fd; }
+  .submenu .submenu { top: 0; left: 100%; }
+  .submenu li:hover > .submenu { display: block; }
+  .tooltip-target { position: relative; display: inline-block; margin-top: 14px; padding: 6px 10px; background: #eef; border-radius: 4px; cursor: help; }
+  .tooltip-text { visibility: hidden; position: absolute; bottom: 120%; left: 0; background: #222; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; }
+  .tooltip-target:hover .tooltip-text { visibility: visible; }
+
+  /* Drag & drop */
+  .dnd-wrap { display: flex; gap: 16px; }
+  .drag-source, .drop-zone { width: 200px; min-height: 140px; border: 2px dashed #b8c0c8; border-radius: 6px; padding: 8px; }
+  .drop-zone.over { background: #e7f0fd; border-color: #1f6feb; }
+  .drag-item { padding: 6px 10px; margin: 4px 0; background: #1f6feb; color: #fff; border-radius: 4px; cursor: grab; font-size: 14px; }
+  .sortable-list { list-style: none; padding: 0; width: 200px; }
+  .sortable-list li { padding: 6px 10px; margin: 4px 0; background: #2da44e; color: #fff; border-radius: 4px; cursor: grab; font-size: 14px; }
+
+  /* Delayed */
+  .spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid #ccc; border-top-color: #1f6feb; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .progress-bar { width: 260px; height: 16px; background: #e8ecf0; border-radius: 8px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0; background: #2da44e; transition: width 0.2s; }
+
+  /* Form */
+  .error-msg { color: #d73a49; font-size: 12px; margin-left: 124px; display: block; }
+  .invalid { border-color: #d73a49 !important; }
+  .success-msg { color: #2da44e; font-weight: bold; }
+  iframe { border: 1px solid #b8c0c8; border-radius: 4px; }
+
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; padding: 20px; border-radius: 6px; width: 340px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="page-title" class="page-title">Playwright UI Automation Practice</h1>
+</header>
+
+<nav class="toc" id="toc">
+  <a href="#textbox-section">Text Box</a>
+  <a href="#autosearch-section">Auto Search</a>
+  <a href="#dropdown-section">Dropdown / Combo</a>
+  <a href="#listbox-section">List Box / Pick List</a>
+  <a href="#checkbox-section">Checkbox / Radio</a>
+  <a href="#button-section">Buttons / Links</a>
+  <a href="#date-section">Date Control</a>
+  <a href="#table-section">Web Table</a>
+  <a href="#frame-section">Frames</a>
+  <a href="#tabs-section">Tabs / New Window</a>
+  <a href="#alert-section">Alerts</a>
+  <a href="#hover-section">Hover Menu</a>
+  <a href="#dnd-section">Drag &amp; Drop</a>
+  <a href="#upload-section">File Upload</a>
+  <a href="#delayed-section">Delayed Elements</a>
+  <a href="#shadow-section">Shadow DOM</a>
+  <a href="#form-section">Registration Form</a>
+</nav>
+
+<main>
+
+<!-- ================= 1. TEXT BOX ================= -->
+<section class="card" id="textbox-section">
+  <h2>1. Text Boxes</h2>
+  <div class="row"><label for="txtFirstName">First Name</label><input type="text" id="txtFirstName" class="form-input" name="firstName" placeholder="Enter first name"></div>
+  <div class="row"><label for="txtEmail">Email</label><input type="email" id="txtEmail" class="form-input" name="email" placeholder="name@example.com"></div>
+  <div class="row"><label for="txtPassword">Password</label><input type="password" id="txtPassword" class="form-input" name="password" placeholder="Password"></div>
+  <div class="row"><label for="txtAge">Age</label><input type="number" id="txtAge" class="form-input" name="age" min="1" max="120"></div>
+  <div class="row"><label for="txtAddress">Address</label><textarea id="txtAddress" class="form-input" name="address" rows="2" placeholder="Enter address"></textarea></div>
+  <div class="row"><label for="txtReadonly">Read Only</label><input type="text" id="txtReadonly" class="form-input readonly-input" value="Cannot edit me" readonly></div>
+  <div class="row"><label for="txtDisabled">Disabled</label><input type="text" id="txtDisabled" class="form-input disabled-input" value="I am disabled" disabled></div>
+  <div class="row"><label for="txtPrefilled">Pre-filled</label><input type="text" id="txtPrefilled" class="form-input" value="Clear this text"></div>
+  <button id="btnShowText" class="btn">Show Entered Values</button>
+  <button id="btnClearText" class="btn secondary">Clear All</button>
+  <div id="textOutput" class="output"></div>
+</section>
+
+<!-- ================= 2. AUTO SEARCH ================= -->
+<section class="card" id="autosearch-section">
+  <h2>2. Auto Search / Autocomplete</h2>
+  <div class="row">
+    <label for="txtCountry">Country</label>
+    <div class="autocomplete">
+      <input type="text" id="txtCountry" class="autocomplete-input" autocomplete="off" placeholder="Type e.g. 'In'">
+      <ul id="countrySuggestions" class="suggestions"></ul>
+    </div>
+  </div>
+  <div id="countryOutput" class="output">Selected country: <span id="selectedCountry" class="selected-value"></span></div>
+  <p class="hint">Suggestions appear after 300 ms. Use the mouse or the Arrow keys and Enter.</p>
+
+  <div class="row" style="margin-top:14px">
+    <label for="txtCity">City (datalist)</label>
+    <input type="text" id="txtCity" class="datalist-input" list="cityList" placeholder="Start typing a city">
+    <datalist id="cityList">
+      <option value="Mumbai"><option value="Delhi"><option value="Bengaluru"><option value="Chennai">
+      <option value="Kolkata"><option value="Hyderabad"><option value="Pune"><option value="London"><option value="New York">
+    </datalist>
+  </div>
+</section>
+
+<!-- ================= 3. DROPDOWN / COMBO ================= -->
+<section class="card" id="dropdown-section">
+  <h2>3. Dropdown / Combo Box</h2>
+  <div class="row">
+    <label for="ddlCourse">Course (select)</label>
+    <select id="ddlCourse" class="dropdown" name="course">
+      <option value="">-- Select Course --</option>
+      <option value="java">Java</option>
+      <option value="python">Python</option>
+      <option value="js">JavaScript</option>
+      <option value="csharp">C#</option>
+      <option value="playwright">Playwright</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="ddlGrouped">Car (optgroup)</label>
+    <select id="ddlGrouped" class="dropdown grouped-dropdown">
+      <optgroup label="Indian">
+        <option value="tata">Tata</option>
+        <option value="mahindra">Mahindra</option>
+        <option value="maruti">Maruti</option>
+      </optgroup>
+      <optgroup label="German">
+        <option value="bmw">BMW</option>
+        <option value="audi">Audi</option>
+        <option value="mercedes" disabled>Mercedes (disabled)</option>
+      </optgroup>
+    </select>
+  </div>
+  <div class="row">
+    <label>Custom Dropdown</label>
+    <div class="custom-dropdown" id="customDropdown">
+      <button type="button" id="customDropdownToggle" class="btn dropdown-toggle">Select a language &#9662;</button>
+      <ul id="customDropdownMenu" class="dropdown-menu">
+        <li class="dropdown-item" data-value="en">English</li>
+        <li class="dropdown-item" data-value="hi">Hindi</li>
+        <li class="dropdown-item" data-value="ta">Tamil</li>
+        <li class="dropdown-item" data-value="fr">French</li>
+        <li class="dropdown-item" data-value="de">German</li>
+      </ul>
+    </div>
+  </div>
+  <div class="row">
+    <label for="cmbEditable">Editable Combo</label>
+    <input type="text" id="cmbEditable" class="combo-input" list="cmbEditableList" placeholder="Pick or type a skill">
+    <datalist id="cmbEditableList"><option value="Selenium"><option value="Playwright"><option value="Cypress"><option value="Appium"></datalist>
+  </div>
+  <div id="dropdownOutput" class="output"></div>
+</section>
+
+<!-- ================= 4. LIST BOX / PICK LIST ================= -->
+<section class="card" id="listbox-section">
+  <h2>4. List Box / Pick List</h2>
+  <div class="row">
+    <label for="lstColors">Colors (multi)</label>
+    <select id="lstColors" class="listbox" multiple size="5" style="width:200px">
+      <option value="red">Red</option>
+      <option value="green">Green</option>
+      <option value="blue">Blue</option>
+      <option value="yellow">Yellow</option>
+      <option value="black">Black</option>
+      <option value="white">White</option>
+    </select>
+  </div>
+  <button id="btnShowColors" class="btn">Show Selected Colors</button>
+  <div id="colorsOutput" class="output"></div>
+
+  <h3 style="font-size:15px;margin:16px 0 8px">Pick List (dual list)</h3>
+  <div class="picklist">
+    <select id="lstAvailable" class="picklist-source" multiple>
+      <option value="apple">Apple</option>
+      <option value="banana">Banana</option>
+      <option value="cherry">Cherry</option>
+      <option value="grape">Grape</option>
+      <option value="mango">Mango</option>
+      <option value="orange">Orange</option>
+    </select>
+    <div class="controls">
+      <button id="btnAdd" class="btn picklist-btn" title="Add selected">Add &gt;</button>
+      <button id="btnAddAll" class="btn picklist-btn" title="Add all">Add All &gt;&gt;</button>
+      <button id="btnRemove" class="btn secondary picklist-btn" title="Remove selected">&lt; Remove</button>
+      <button id="btnRemoveAll" class="btn secondary picklist-btn" title="Remove all">&lt;&lt; Remove All</button>
+    </div>
+    <select id="lstSelected" class="picklist-target" multiple></select>
+  </div>
+  <div id="picklistOutput" class="output">Selected count: <span id="picklistCount">0</span></div>
+</section>
+
+<!-- ================= 5. CHECKBOX / RADIO ================= -->
+<section class="card" id="checkbox-section">
+  <h2>5. Checkbox / Radio Button</h2>
+  <div class="row">
+    <strong>Hobbies:</strong><br>
+    <input type="checkbox" id="chkReading" class="hobby-checkbox" name="hobby" value="reading"><label for="chkReading" style="min-width:auto">Reading</label>
+    <input type="checkbox" id="chkMusic" class="hobby-checkbox" name="hobby" value="music"><label for="chkMusic" style="min-width:auto">Music</label>
+    <input type="checkbox" id="chkSports" class="hobby-checkbox" name="hobby" value="sports" checked><label for="chkSports" style="min-width:auto">Sports (pre-checked)</label>
+    <input type="checkbox" id="chkTravel" class="hobby-checkbox" name="hobby" value="travel" disabled><label for="chkTravel" style="min-width:auto">Travel (disabled)</label>
+  </div>
+  <div class="row">
+    <input type="checkbox" id="chkSelectAll" class="select-all-checkbox"><label for="chkSelectAll" style="min-width:auto"><em>Select All (enabled ones)</em></label>
+  </div>
+  <div class="row">
+    <strong>Gender:</strong><br>
+    <input type="radio" id="rdoMale" class="gender-radio" name="gender" value="male"><label for="rdoMale" style="min-width:auto">Male</label>
+    <input type="radio" id="rdoFemale" class="gender-radio" name="gender" value="female"><label for="rdoFemale" style="min-width:auto">Female</label>
+    <input type="radio" id="rdoOther" class="gender-radio" name="gender" value="other"><label for="rdoOther" style="min-width:auto">Other</label>
+  </div>
+  <div class="row">
+    <strong>Experience:</strong><br>
+    <input type="radio" id="rdoFresher" class="exp-radio" name="experience" value="fresher" checked><label for="rdoFresher" style="min-width:auto">Fresher</label>
+    <input type="radio" id="rdoMid" class="exp-radio" name="experience" value="2-5"><label for="rdoMid" style="min-width:auto">2-5 Years</label>
+    <input type="radio" id="rdoSenior" class="exp-radio" name="experience" value="5+" disabled><label for="rdoSenior" style="min-width:auto">5+ Years (disabled)</label>
+  </div>
+  <div class="row">
+    <label class="toggle-label" for="chkToggle" style="min-width:auto">Toggle switch:</label>
+    <input type="checkbox" id="chkToggle" class="toggle-switch" role="switch"> <span id="toggleState" class="toggle-state">OFF</span>
+  </div>
+  <button id="btnShowChecks" class="btn">Show Selection</button>
+  <div id="checkOutput" class="output"></div>
+</section>
+
+<!-- ================= 6. BUTTONS / LINKS ================= -->
+<section class="card" id="button-section">
+  <h2>6. Web Buttons / Web Links</h2>
+  <div class="row">
+    <button id="btnClick" class="btn">Click Me</button>
+    <button id="btnDoubleClick" class="btn success">Double Click Me</button>
+    <button id="btnRightClick" class="btn secondary">Right Click Me</button>
+  </div>
+  <div class="row">
+    <button id="btnDisabled" class="btn" disabled>Disabled Button</button>
+    <button id="btnEnable" class="btn secondary">Enable the Button</button>
+    <input type="button" id="btnInputType" class="btn" value="Input Type Button">
+    <input type="submit" id="btnSubmitType" class="btn danger" value="Submit Type">
+  </div>
+  <div class="row">
+    <button id="btnColor" class="btn color-btn" style="background:#8250df">Color Changes On Click</button>
+    <button id="btnCounter" class="btn">Clicked: <span id="clickCount">0</span></button>
+  </div>
+  <div id="buttonOutput" class="output"></div>
+  <h3 style="font-size:15px;margin:16px 0 8px">Links</h3>
+  <ul class="link-list">
+    <li><a href="#table-section" id="lnkInternal" class="web-link">Go to Web Table (same page)</a></li>
+    <li><a href="newtab.html" id="lnkNewTab" class="web-link" target="_blank">Open New Tab (target=_blank)</a></li>
+    <li><a href="newtab.html" id="lnkSameTab" class="web-link">Open Second Page in Same Tab</a></li>
+    <li><a href="javascript:void(0)" id="lnkJs" class="web-link">JavaScript Link (shows message)</a></li>
+    <li><a href="missing-page.html" id="lnkBroken" class="web-link broken-link">Broken Link (404)</a></li>
+    <li><a href="mailto:test@example.com" id="lnkMail" class="web-link">Mail Link</a></li>
+  </ul>
+  <div id="linkOutput" class="output"></div>
+</section>
+
+<!-- ================= 7. DATE ================= -->
+<section class="card" id="date-section">
+  <h2>7. Date Controls</h2>
+  <div class="row"><label for="dtNative">Native Date</label><input type="date" id="dtNative" class="date-input"></div>
+  <div class="row"><label for="dtMinMax">Date (min/max)</label><input type="date" id="dtMinMax" class="date-input" min="2026-01-01" max="2026-12-31"> <span class="hint">only 2026 allowed</span></div>
+  <div class="row"><label for="dtTime">Time</label><input type="time" id="dtTime" class="time-input"></div>
+  <div class="row"><label for="dtLocal">Date &amp; Time</label><input type="datetime-local" id="dtLocal" class="datetime-input"></div>
+  <div class="row" style="position:relative">
+    <label for="dtCustom">Custom Picker</label>
+    <input type="text" id="dtCustom" class="custom-date-input" placeholder="DD/MM/YYYY" readonly>
+    <div id="calendar" class="calendar">
+      <div class="cal-header">
+        <button id="calPrev" class="cal-prev" type="button">&laquo;</button>
+        <span id="calMonthYear" class="cal-month-year"></span>
+        <button id="calNext" class="cal-next" type="button">&raquo;</button>
+      </div>
+      <div id="calGrid" class="cal-grid"></div>
+    </div>
+  </div>
+  <button id="btnShowDates" class="btn">Show Dates</button>
+  <div id="dateOutput" class="output"></div>
+</section>
+
+<!-- ================= 8. WEB TABLE ================= -->
+<section class="card wide" id="table-section">
+  <h2>8. Web Table</h2>
+  <div class="row">
+    <label for="txtTableSearch">Search Table</label>
+    <input type="text" id="txtTableSearch" class="table-search" placeholder="Filter by any column">
+    <button id="btnAddRow" class="btn success">Add Row</button>
+  </div>
+  <table id="employeeTable" class="web-table">
+    <thead>
+      <tr>
+        <th><input type="checkbox" id="chkTableAll" class="table-check-all"></th>
+        <th class="sortable" data-col="1">ID &#8597;</th>
+        <th class="sortable" data-col="2">Name &#8597;</th>
+        <th class="sortable" data-col="3">Department &#8597;</th>
+        <th class="sortable" data-col="4">City &#8597;</th>
+        <th class="sortable" data-col="5">Salary &#8597;</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="employeeTableBody"></tbody>
+  </table>
+  <div class="pagination" id="tablePagination"></div>
+  <div id="tableOutput" class="output"></div>
+
+  <h3 style="font-size:15px;margin:16px 0 8px">Static Table (no JavaScript)</h3>
+  <table id="staticTable" class="web-table static-table">
+    <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th></tr></thead>
+    <tbody>
+      <tr><td>Laptop</td><td>Electronics</td><td>55000</td><td>12</td></tr>
+      <tr><td>Mouse</td><td>Electronics</td><td>450</td><td>150</td></tr>
+      <tr><td>Chair</td><td>Furniture</td><td>3500</td><td>40</td></tr>
+      <tr><td>Desk</td><td>Furniture</td><td>8200</td><td>0</td></tr>
+      <tr><td>Pen</td><td>Stationery</td><td>20</td><td>1000</td></tr>
+    </tbody>
+    <tfoot><tr><td colspan="2"><strong>Total</strong></td><td id="staticTotal">67170</td><td>1202</td></tr></tfoot>
+  </table>
+</section>
+
+<!-- ================= 9. FRAMES ================= -->
+<section class="card" id="frame-section">
+  <h2>9. Frames (iframe)</h2>
+  <p class="hint">Frame 1 has form fields. Frame 2 has a nested frame inside it.</p>
+  <iframe id="frameOne" class="practice-frame" name="frameOne" width="100%" height="170" srcdoc='
+    <html><body style="font-family:Arial;font-size:14px">
+      <h3 id="frameTitle">Inside Frame 1</h3>
+      <input type="text" id="frameInput" class="frame-input" placeholder="Type inside frame">
+      <button id="frameButton" class="frame-btn" onclick="document.getElementById(&apos;frameResult&apos;).textContent = &apos;Frame says: &apos; + document.getElementById(&apos;frameInput&apos;).value">Submit</button>
+      <p id="frameResult" class="frame-result"></p>
+      <select id="frameSelect"><option>One</option><option>Two</option><option>Three</option></select>
+    </body></html>'></iframe>
+  <iframe id="frameOuter" class="practice-frame" name="frameOuter" width="100%" height="180" style="margin-top:10px" srcdoc='
+    <html><body style="font-family:Arial;font-size:14px">
+      <p id="outerText">Outer frame text</p>
+      <iframe id="frameInner" name="frameInner" width="95%" height="100" srcdoc="&lt;html&gt;&lt;body style=&apos;font-family:Arial;font-size:14px&apos;&gt;&lt;p id=&apos;innerText&apos;&gt;Nested inner frame&lt;/p&gt;&lt;input id=&apos;innerInput&apos; placeholder=&apos;Inner input&apos;&gt;&lt;input type=&apos;checkbox&apos; id=&apos;innerCheck&apos;&gt;&lt;label for=&apos;innerCheck&apos;&gt;Inner checkbox&lt;/label&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+    </body></html>'></iframe>
+</section>
+
+<!-- ================= 10. TABS ================= -->
+<section class="card" id="tabs-section">
+  <h2>10. Tabs / New Window</h2>
+  <div class="tabs" id="tabStrip">
+    <button class="tab-btn active" id="tabPersonal" data-target="panelPersonal">Personal</button>
+    <button class="tab-btn" id="tabContact" data-target="panelContact">Contact</button>
+    <button class="tab-btn" id="tabSettings" data-target="panelSettings">Settings</button>
+  </div>
+  <div class="tab-panel active" id="panelPersonal">
+    <div class="row"><label for="tabFullName">Full Name</label><input type="text" id="tabFullName" class="tab-input"></div>
+    <div class="row"><label for="tabDob">Date of Birth</label><input type="date" id="tabDob" class="tab-input"></div>
+  </div>
+  <div class="tab-panel" id="panelContact">
+    <div class="row"><label for="tabPhone">Phone</label><input type="text" id="tabPhone" class="tab-input" maxlength="10"></div>
+    <div class="row"><label for="tabCity">City</label><select id="tabCity" class="tab-input"><option>Mumbai</option><option>Delhi</option><option>Chennai</option></select></div>
+  </div>
+  <div class="tab-panel" id="panelSettings">
+    <div class="row"><input type="checkbox" id="tabNotify" class="tab-input"><label for="tabNotify" style="min-width:auto">Email notifications</label></div>
+    <div class="row"><input type="checkbox" id="tabDark" class="tab-input"><label for="tabDark" style="min-width:auto">Dark mode</label></div>
+    <button id="tabSave" class="btn">Save Settings</button>
+    <span id="tabSaveMsg" class="success-msg"></span>
+  </div>
+  <h3 style="font-size:15px;margin:16px 0 8px">Browser Tabs / Windows</h3>
+  <button id="btnNewTab" class="btn">Open New Tab (window.open)</button>
+  <button id="btnNewWindow" class="btn secondary">Open New Window (popup)</button>
+  <button id="btnMultiTab" class="btn success">Open 2 Tabs</button>
+  <p class="hint">All three open newtab.html, so keep it in the same folder as this page.</p>
+</section>
+
+<!-- ================= 11. ALERTS ================= -->
+<section class="card" id="alert-section">
+  <h2>11. Alerts / Confirm / Prompt</h2>
+  <button id="btnAlert" class="btn">Simple Alert</button>
+  <button id="btnConfirm" class="btn secondary">Confirm Box</button>
+  <button id="btnPrompt" class="btn success">Prompt Box</button>
+  <button id="btnDelayedAlert" class="btn danger">Alert after 3 sec</button>
+  <button id="btnModal" class="btn" style="background:#8250df">HTML Modal Popup</button>
+  <div id="alertOutput" class="output"></div>
+</section>
+
+<!-- ================= 12. HOVER ================= -->
+<section class="card" id="hover-section">
+  <h2>12. Hover Menu / Mouse Actions</h2>
+  <ul class="menu-bar" id="hoverMenu">
+    <li id="menuProducts"><a href="#" class="menu-link">Products &#9662;</a>
+      <ul class="submenu">
+        <li><a href="#" class="submenu-link" id="menuLaptops">Laptops</a></li>
+        <li><a href="#" class="submenu-link" id="menuMobiles">Mobiles &#9656;</a>
+          <ul class="submenu">
+            <li><a href="#" class="submenu-link" id="menuAndroid">Android</a></li>
+            <li><a href="#" class="submenu-link" id="menuIphone">iPhone</a></li>
+          </ul>
+        </li>
+        <li><a href="#" class="submenu-link" id="menuTablets">Tablets</a></li>
+      </ul>
+    </li>
+    <li id="menuServices"><a href="#" class="menu-link">Services &#9662;</a>
+      <ul class="submenu">
+        <li><a href="#" class="submenu-link" id="menuTesting">Testing</a></li>
+        <li><a href="#" class="submenu-link" id="menuDevelopment">Development</a></li>
+      </ul>
+    </li>
+    <li id="menuAbout"><a href="#" class="menu-link">About</a></li>
+  </ul>
+  <div class="tooltip-target" id="tooltipTarget">Hover for tooltip <span class="tooltip-text" id="tooltipText">This is a tooltip!</span></div>
+  <div class="row" style="margin-top:14px">
+    <div id="hoverBox" class="hover-box" style="display:inline-block;padding:14px 20px;background:#eef;border-radius:4px">Hover over me</div>
+  </div>
+  <div id="hoverOutput" class="output"></div>
+</section>
+
+<!-- ================= 13. DRAG & DROP ================= -->
+<section class="card" id="dnd-section">
+  <h2>13. Drag and Drop</h2>
+  <div class="dnd-wrap">
+    <div id="dragSource" class="drag-source">
+      <strong>Drag from here</strong>
+      <div class="drag-item" id="dragItem1" draggable="true">Item A</div>
+      <div class="drag-item" id="dragItem2" draggable="true">Item B</div>
+      <div class="drag-item" id="dragItem3" draggable="true">Item C</div>
+    </div>
+    <div id="dropZone" class="drop-zone"><strong>Drop here</strong></div>
+  </div>
+  <div id="dndOutput" class="output">Dropped: <span id="droppedCount">0</span></div>
+  <h3 style="font-size:15px;margin:16px 0 8px">Sortable List (reorder)</h3>
+  <ul id="sortableList" class="sortable-list">
+    <li draggable="true" id="sort1" class="sortable-item">1 - First</li>
+    <li draggable="true" id="sort2" class="sortable-item">2 - Second</li>
+    <li draggable="true" id="sort3" class="sortable-item">3 - Third</li>
+    <li draggable="true" id="sort4" class="sortable-item">4 - Fourth</li>
+  </ul>
+  <div id="sortOutput" class="output"></div>
+</section>
+
+<!-- ================= 14. FILE UPLOAD ================= -->
+<section class="card" id="upload-section">
+  <h2>14. File Upload</h2>
+  <div class="row"><label for="fileSingle">Single File</label><input type="file" id="fileSingle" class="file-input"></div>
+  <div class="row"><label for="fileMultiple">Multiple Files</label><input type="file" id="fileMultiple" class="file-input" multiple></div>
+  <div class="row"><label for="fileImage">Images Only</label><input type="file" id="fileImage" class="file-input" accept="image/*"></div>
+  <div class="row">
+    <label>Hidden Input</label>
+    <input type="file" id="fileHidden" class="file-input hidden-file" style="display:none">
+    <button id="btnBrowse" class="btn secondary">Browse... (custom button)</button>
+  </div>
+  <button id="btnUpload" class="btn">Upload</button>
+  <div id="uploadOutput" class="output"></div>
+</section>
+
+<!-- ================= 15. DELAYED ================= -->
+<section class="card" id="delayed-section">
+  <h2>15. Delayed Elements (Waits)</h2>
+  <div class="row">
+    <button id="btnShowDelayed" class="btn">Show Element after 5 sec</button>
+    <div id="delayedContainer" class="delayed-container"></div>
+  </div>
+  <div class="row">
+    <button id="btnEnableDelayed" class="btn secondary">Enable Input after 3 sec</button>
+    <input type="text" id="txtDelayedEnable" class="delayed-input" disabled placeholder="Disabled for now">
+  </div>
+  <div class="row">
+    <button id="btnChangeText" class="btn success">Change Text after 4 sec</button>
+    <span id="delayedText" class="delayed-text">Original Text</span>
+  </div>
+  <div class="row">
+    <button id="btnLoad" class="btn">Load Data (spinner 3 sec)</button>
+    <span id="loadingSpinner" class="spinner" style="display:none"></span>
+    <div id="loadedData" class="loaded-data"></div>
+  </div>
+  <div class="row">
+    <button id="btnRemoveDelayed" class="btn danger">Remove Element after 3 sec</button>
+    <span id="toBeRemoved" class="removable">I will disappear</span>
+  </div>
+  <div class="row">
+    <button id="btnVisible" class="btn secondary">Make Visible after 2 sec</button>
+    <span id="hiddenElement" class="hidden-element" style="visibility:hidden">Now you see me!</span>
+  </div>
+  <div class="row">
+    <button id="btnProgress" class="btn">Start Progress</button>
+    <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+    <span id="progressText" class="progress-text">0%</span>
+  </div>
+  <p class="hint">Use auto-wait, waitFor(), toBeVisible(), toHaveText() and toBeEnabled() here.</p>
+</section>
+
+<!-- ================= 16. SHADOW DOM ================= -->
+<section class="card" id="shadow-section">
+  <h2>16. Shadow DOM</h2>
+  <p class="hint">Open shadow root: Playwright CSS locators go through it automatically.</p>
+  <shadow-login id="shadowHost" class="shadow-host"></shadow-login>
+  <p class="hint" style="margin-top:14px">Nested shadow DOM:</p>
+  <shadow-outer id="shadowOuterHost" class="shadow-host"></shadow-outer>
+</section>
+
+<!-- ================= 17. REGISTRATION FORM ================= -->
+<section class="card wide" id="form-section">
+  <h2>17. Registration Form (creates a real user)</h2>
+  <p class="hint">A valid registration is saved as a new user (role Tester). Log in with it on the <a href="login.html" id="lnkRegLogin">Login page</a>, or see it on <a href="users.html" id="lnkRegUsers">User Management</a>.</p>
+  <form id="registrationForm" class="reg-form" novalidate>
+    <div class="row"><label for="regName">Full Name *</label><input type="text" id="regName" class="reg-input" name="regName"><span class="error-msg" id="regNameError"></span></div>
+    <div class="row"><label for="regUsername">Username *</label><input type="text" id="regUsername" class="reg-input" name="regUsername"><span class="error-msg" id="regUsernameError"></span></div>
+    <div class="row"><label for="regEmail">Email *</label><input type="email" id="regEmail" class="reg-input" name="regEmail"><span class="error-msg" id="regEmailError"></span></div>
+    <div class="row"><label for="regMobile">Mobile *</label><input type="text" id="regMobile" class="reg-input" name="regMobile" maxlength="10"><span class="error-msg" id="regMobileError"></span></div>
+    <div class="row"><label for="regPassword">Password *</label><input type="password" id="regPassword" class="reg-input" name="regPassword"><span class="error-msg" id="regPasswordError"></span></div>
+    <div class="row"><label for="regConfirm">Confirm Pwd *</label><input type="password" id="regConfirm" class="reg-input" name="regConfirm"><span class="error-msg" id="regConfirmError"></span></div>
+    <div class="row"><label for="regCountry">Country *</label>
+      <select id="regCountry" class="reg-input" name="regCountry">
+        <option value="">-- Select --</option><option value="India">India</option><option value="USA">USA</option><option value="UK">UK</option><option value="Australia">Australia</option><option value="Canada">Canada</option>
+      </select><span class="error-msg" id="regCountryError"></span></div>
+    <div class="row"><input type="checkbox" id="regTerms" class="reg-input" name="regTerms"><label for="regTerms" style="min-width:auto">I accept the terms and conditions *</label><span class="error-msg" id="regTermsError" style="margin-left:0"></span></div>
+    <button type="submit" id="btnRegister" class="btn">Register</button>
+    <button type="reset" id="btnReset" class="btn secondary">Reset</button>
+  </form>
+  <div id="registerOutput" class="output"></div>
+</section>
+
+</main>
+
+<!-- HTML modal -->
+<div id="modalOverlay" class="modal-overlay">
+  <div class="modal" id="modalBox" role="dialog">
+    <h3 id="modalTitle">HTML Modal</h3>
+    <p id="modalBody">This is a DOM modal, not a browser dialog. Close it with a click.</p>
+    <input type="text" id="modalInput" class="modal-input" placeholder="Type something" style="width:100%">
+    <div style="margin-top:12px;text-align:right">
+      <button id="modalCancel" class="btn secondary">Cancel</button>
+      <button id="modalOk" class="btn">OK</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/default-users.js"></script>
+<script src="js/user-store.js"></script>
+<script src="js/nav.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+/* ---------- 1. Text boxes ---------- */
+$('btnShowText').onclick = () => {
+  $('textOutput').textContent = `Name: ${$('txtFirstName').value} | Email: ${$('txtEmail').value} | Age: ${$('txtAge').value} | Address: ${$('txtAddress').value} | Pre-filled: ${$('txtPrefilled').value}`;
+};
+$('btnClearText').onclick = () => {
+  ['txtFirstName','txtEmail','txtPassword','txtAge','txtAddress','txtPrefilled'].forEach(i => $(i).value = '');
+  $('textOutput').textContent = 'All fields cleared';
+};
+
+/* ---------- 2. Auto search ---------- */
+const countries = ['Afghanistan','Argentina','Australia','Austria','Bangladesh','Belgium','Bhutan','Brazil','Canada','Chile','China','Denmark','Egypt','Finland','France','Germany','Greece','Iceland','India','Indonesia','Iran','Iraq','Ireland','Israel','Italy','Japan','Kenya','Malaysia','Mexico','Nepal','Netherlands','New Zealand','Norway','Pakistan','Poland','Portugal','Russia','Singapore','South Africa','Spain','Sri Lanka','Sweden','Switzerland','Thailand','Turkey','United Arab Emirates','United Kingdom','United States','Vietnam'];
+let acTimer, acIndex = -1;
+const sugg = $('countrySuggestions');
+function renderSuggestions(q) {
+  sugg.innerHTML = '';
+  acIndex = -1;
+  if (!q) { sugg.style.display = 'none'; return; }
+  const matches = countries.filter(c => c.toLowerCase().includes(q.toLowerCase()));
+  matches.forEach(c => {
+    const li = document.createElement('li');
+    li.textContent = c; li.className = 'suggestion-item';
+    li.onclick = () => selectCountry(c);
+    sugg.appendChild(li);
+  });
+  sugg.style.display = matches.length ? 'block' : 'none';
+}
+function selectCountry(c) { $('txtCountry').value = c; $('selectedCountry').textContent = c; sugg.style.display = 'none'; }
+$('txtCountry').addEventListener('input', e => { clearTimeout(acTimer); acTimer = setTimeout(() => renderSuggestions(e.target.value), 300); });
+$('txtCountry').addEventListener('keydown', e => {
+  const items = sugg.querySelectorAll('li');
+  if (!items.length) return;
+  if (e.key === 'ArrowDown') { acIndex = Math.min(acIndex + 1, items.length - 1); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { acIndex = Math.max(acIndex - 1, 0); e.preventDefault(); }
+  else if (e.key === 'Enter' && acIndex >= 0) { selectCountry(items[acIndex].textContent); e.preventDefault(); return; }
+  items.forEach((li, i) => li.classList.toggle('active', i === acIndex));
+});
+document.addEventListener('click', e => { if (!e.target.closest('.autocomplete')) sugg.style.display = 'none'; });
+
+/* ---------- 3. Dropdowns ---------- */
+function showDropdowns() {
+  const c = $('ddlCourse'), g = $('ddlGrouped');
+  $('dropdownOutput').textContent = `Course: ${c.options[c.selectedIndex].text} | Car: ${g.options[g.selectedIndex].text} | Language: ${$('customDropdownToggle').dataset.value || '-'} | Skill: ${$('cmbEditable').value}`;
+}
+['ddlCourse','ddlGrouped','cmbEditable'].forEach(i => $(i).addEventListener('change', showDropdowns));
+$('customDropdownToggle').onclick = e => { e.stopPropagation(); $('customDropdownMenu').classList.toggle('open'); };
+document.querySelectorAll('#customDropdownMenu .dropdown-item').forEach(item => {
+  item.onclick = () => {
+    $('customDropdownToggle').innerHTML = item.textContent + ' &#9662;';
+    $('customDropdownToggle').dataset.value = item.textContent;
+    $('customDropdownMenu').classList.remove('open');
+    showDropdowns();
+  };
+});
+document.addEventListener('click', () => $('customDropdownMenu').classList.remove('open'));
+
+/* ---------- 4. List box / Pick list ---------- */
+$('btnShowColors').onclick = () => {
+  const sel = [...$('lstColors').selectedOptions].map(o => o.text);
+  $('colorsOutput').textContent = 'Selected: ' + (sel.join(', ') || 'none');
+};
+function moveOptions(from, to, all) {
+  [...from.options].filter(o => all || o.selected).forEach(o => { o.selected = false; to.appendChild(o); });
+  $('picklistCount').textContent = $('lstSelected').options.length;
+}
+$('btnAdd').onclick = () => moveOptions($('lstAvailable'), $('lstSelected'), false);
+$('btnAddAll').onclick = () => moveOptions($('lstAvailable'), $('lstSelected'), true);
+$('btnRemove').onclick = () => moveOptions($('lstSelected'), $('lstAvailable'), false);
+$('btnRemoveAll').onclick = () => moveOptions($('lstSelected'), $('lstAvailable'), true);
+
+/* ---------- 5. Checkbox / radio ---------- */
+$('chkSelectAll').onchange = e => document.querySelectorAll('.hobby-checkbox:not(:disabled)').forEach(c => c.checked = e.target.checked);
+$('chkToggle').onchange = e => $('toggleState').textContent = e.target.checked ? 'ON' : 'OFF';
+$('btnShowChecks').onclick = () => {
+  const hobbies = [...document.querySelectorAll('.hobby-checkbox:checked')].map(c => c.value);
+  const g = document.querySelector('input[name=gender]:checked');
+  const ex = document.querySelector('input[name=experience]:checked');
+  $('checkOutput').textContent = `Hobbies: ${hobbies.join(', ') || 'none'} | Gender: ${g ? g.value : 'none'} | Experience: ${ex ? ex.value : 'none'}`;
+};
+
+/* ---------- 6. Buttons / links ---------- */
+const bOut = $('buttonOutput');
+$('btnClick').onclick = () => bOut.textContent = 'You clicked the button';
+$('btnDoubleClick').ondblclick = () => bOut.textContent = 'You double clicked the button';
+$('btnRightClick').oncontextmenu = e => { e.preventDefault(); bOut.textContent = 'You right clicked the button'; };
+$('btnEnable').onclick = () => { $('btnDisabled').disabled = false; bOut.textContent = 'Disabled button is now enabled'; };
+$('btnDisabled').onclick = () => bOut.textContent = 'Previously disabled button clicked';
+$('btnInputType').onclick = () => bOut.textContent = 'Input type button clicked';
+$('btnSubmitType').onclick = () => bOut.textContent = 'Submit type button clicked';
+const colors = ['#8250df','#d73a49','#2da44e','#bf8700','#1f6feb'];
+let colorIdx = 0;
+$('btnColor').onclick = e => { colorIdx = (colorIdx + 1) % colors.length; e.target.style.background = colors[colorIdx]; bOut.textContent = 'Color changed to ' + colors[colorIdx]; };
+$('btnCounter').onclick = () => { $('clickCount').textContent = +$('clickCount').textContent + 1; };
+$('lnkJs').onclick = () => $('linkOutput').textContent = 'JavaScript link clicked';
+
+/* ---------- 7. Date / custom calendar ---------- */
+let calDate = new Date();
+const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function renderCalendar() {
+  const y = calDate.getFullYear(), m = calDate.getMonth();
+  $('calMonthYear').textContent = `${monthNames[m]} ${y}`;
+  const grid = $('calGrid');
+  grid.innerHTML = '';
+  ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(d => { const s = document.createElement('div'); s.className = 'day-name'; s.textContent = d; grid.appendChild(s); });
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+  for (let i = 0; i < first; i++) grid.appendChild(document.createElement('div'));
+  const today = new Date();
+  for (let d = 1; d <= days; d++) {
+    const c = document.createElement('div');
+    c.className = 'day'; c.textContent = d; c.dataset.date = `${String(d).padStart(2,'0')}/${String(m+1).padStart(2,'0')}/${y}`;
+    if (d === today.getDate() && m === today.getMonth() && y === today.getFullYear()) c.classList.add('today');
+    c.onclick = e => { e.stopPropagation(); $('dtCustom').value = c.dataset.date; $('calendar').classList.remove('open'); };
+    grid.appendChild(c);
+  }
+}
+$('dtCustom').onclick = e => { e.stopPropagation(); renderCalendar(); $('calendar').classList.toggle('open'); };
+$('calPrev').onclick = e => { e.stopPropagation(); calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); };
+$('calNext').onclick = e => { e.stopPropagation(); calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); };
+$('calendar').onclick = e => e.stopPropagation();
+document.addEventListener('click', () => $('calendar').classList.remove('open'));
+$('btnShowDates').onclick = () => {
+  $('dateOutput').textContent = `Native: ${$('dtNative').value} | Min/Max: ${$('dtMinMax').value} | Time: ${$('dtTime').value} | DateTime: ${$('dtLocal').value} | Custom: ${$('dtCustom').value}`;
+};
+
+/* ---------- 8. Web table ---------- */
+let employees = [
+  [101,'Amit Sharma','QA','Mumbai',55000],[102,'Priya Nair','Development','Chennai',72000],
+  [103,'Rahul Verma','QA','Delhi',48000],[104,'Sneha Iyer','HR','Bengaluru',45000],
+  [105,'Vikram Singh','Development','Pune',81000],[106,'Anjali Gupta','Finance','Kolkata',60000],
+  [107,'Karan Mehta','QA','Hyderabad',52000],[108,'Neha Joshi','Development','Mumbai',90000],
+  [109,'Rohit Das','Support','Kolkata',38000],[110,'Pooja Reddy','HR','Hyderabad',47000],
+  [111,'Arjun Rao','Finance','Bengaluru',66000],[112,'Divya Menon','Support','Chennai',41000]
+];
+let nextId = 113, page = 1, sortCol = null, sortAsc = true;
+const pageSize = 5;
+function filteredEmployees() {
+  const q = $('txtTableSearch').value.toLowerCase();
+  let rows = employees.filter(r => r.join(' ').toLowerCase().includes(q));
+  if (sortCol !== null) rows.sort((a, b) => (a[sortCol] > b[sortCol] ? 1 : a[sortCol] < b[sortCol] ? -1 : 0) * (sortAsc ? 1 : -1));
+  return rows;
+}
+function renderTable() {
+  const rows = filteredEmployees();
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  if (page > pages) page = pages;
+  const body = $('employeeTableBody');
+  body.innerHTML = '';
+  rows.slice((page - 1) * pageSize, page * pageSize).forEach(r => {
+    const tr = document.createElement('tr');
+    tr.id = 'row-' + r[0]; tr.className = 'table-row';
+    tr.innerHTML = `<td><input type="checkbox" class="row-check" id="chkRow${r[0]}"></td><td class="col-id">${r[0]}</td><td class="col-name">${r[1]}</td><td class="col-dept">${r[2]}</td><td class="col-city">${r[3]}</td><td class="col-salary">${r[4]}</td>
+      <td><button class="btn edit-btn" id="btnEdit${r[0]}">Edit</button><button class="btn danger delete-btn" id="btnDelete${r[0]}">Delete</button></td>`;
+    tr.querySelector('.row-check').onchange = e => tr.classList.toggle('selected', e.target.checked);
+    tr.querySelector('.edit-btn').onclick = () => {
+      const n = prompt('Edit name for ID ' + r[0], r[1]);
+      if (n) { r[1] = n; renderTable(); $('tableOutput').textContent = `Row ${r[0]} updated`; }
+    };
+    tr.querySelector('.delete-btn').onclick = () => {
+      if (confirm('Delete ' + r[1] + '?')) { employees = employees.filter(e => e !== r); renderTable(); $('tableOutput').textContent = `Row ${r[0]} deleted`; }
+    };
+    body.appendChild(tr);
+  });
+  const pag = $('tablePagination');
+  pag.innerHTML = '';
+  for (let p = 1; p <= pages; p++) {
+    const b = document.createElement('button');
+    b.className = 'btn page-btn' + (p === page ? ' active' : ''); b.id = 'page' + p; b.textContent = p;
+    b.onclick = () => { page = p; renderTable(); };
+    pag.appendChild(b);
+  }
+  $('chkTableAll').checked = false;
+  $('tableOutput').dataset.total = rows.length;
+}
+document.querySelectorAll('#employeeTable th.sortable').forEach(th => {
+  th.onclick = () => { const c = +th.dataset.col - 1; sortAsc = sortCol === c ? !sortAsc : true; sortCol = c; renderTable(); };
+});
+$('txtTableSearch').addEventListener('input', () => { page = 1; renderTable(); });
+$('chkTableAll').onchange = e => document.querySelectorAll('#employeeTableBody .row-check').forEach(c => { c.checked = e.target.checked; c.closest('tr').classList.toggle('selected', c.checked); });
+$('btnAddRow').onclick = () => {
+  const name = prompt('Enter employee name');
+  if (!name) return;
+  employees.push([nextId++, name, 'QA', 'Mumbai', 50000]);
+  renderTable();
+  $('tableOutput').textContent = `Added ${name}`;
+};
+renderTable();
+
+/* ---------- 10. Tabs / windows ---------- */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    $(btn.dataset.target).classList.add('active');
+  };
+});
+$('tabSave').onclick = () => $('tabSaveMsg').textContent = 'Settings saved!';
+$('btnNewTab').onclick = () => window.open('newtab.html?source=button', '_blank');
+$('btnNewWindow').onclick = () => window.open('newtab.html?source=popup', 'popupWindow', 'width=600,height=500');
+$('btnMultiTab').onclick = () => { window.open('newtab.html?tab=1', '_blank'); window.open('newtab.html?tab=2', '_blank'); };
+
+/* ---------- 11. Alerts ---------- */
+const aOut = $('alertOutput');
+$('btnAlert').onclick = () => { alert('Hello! This is a simple alert.'); aOut.textContent = 'Alert accepted'; };
+$('btnConfirm').onclick = () => { aOut.textContent = confirm('Do you want to continue?') ? 'You pressed OK' : 'You pressed Cancel'; };
+$('btnPrompt').onclick = () => { const v = prompt('Please enter your name:', 'Guest'); aOut.textContent = v === null ? 'Prompt cancelled' : 'Hello ' + v + '!'; };
+$('btnDelayedAlert').onclick = () => { aOut.textContent = 'Wait for it...'; setTimeout(() => { alert('Delayed alert appeared!'); aOut.textContent = 'Delayed alert accepted'; }, 3000); };
+$('btnModal').onclick = () => $('modalOverlay').classList.add('open');
+$('modalOk').onclick = () => { aOut.textContent = 'Modal OK: ' + $('modalInput').value; $('modalOverlay').classList.remove('open'); };
+$('modalCancel').onclick = () => { aOut.textContent = 'Modal cancelled'; $('modalOverlay').classList.remove('open'); };
+
+/* ---------- 12. Hover ---------- */
+document.querySelectorAll('.submenu-link').forEach(l => l.onclick = e => { e.preventDefault(); $('hoverOutput').textContent = 'Menu clicked: ' + l.textContent.replace('▸','').trim(); });
+$('hoverBox').onmouseenter = e => { e.target.style.background = '#2da44e'; e.target.style.color = '#fff'; e.target.textContent = 'Mouse is over me!'; $('hoverOutput').textContent = 'Mouse entered box'; };
+$('hoverBox').onmouseleave = e => { e.target.style.background = '#eef'; e.target.style.color = '#222'; e.target.textContent = 'Hover over me'; $('hoverOutput').textContent = 'Mouse left box'; };
+
+/* ---------- 13. Drag & drop ---------- */
+document.querySelectorAll('.drag-item').forEach(it => it.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', it.id)));
+const dz = $('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('over');
+  const el = $(e.dataTransfer.getData('text/plain'));
+  if (el && el.classList.contains('drag-item')) { dz.appendChild(el); $('droppedCount').textContent = dz.querySelectorAll('.drag-item').length; }
+});
+let sortDragged = null;
+document.querySelectorAll('.sortable-item').forEach(li => {
+  li.addEventListener('dragstart', () => sortDragged = li);
+  li.addEventListener('dragover', e => e.preventDefault());
+  li.addEventListener('drop', e => {
+    e.preventDefault();
+    if (!sortDragged || sortDragged === li) return;
+    const list = $('sortableList'), items = [...list.children];
+    if (items.indexOf(sortDragged) < items.indexOf(li)) li.after(sortDragged); else li.before(sortDragged);
+    $('sortOutput').textContent = 'Order: ' + [...list.children].map(x => x.textContent.split(' ')[0]).join(', ');
+  });
+});
+
+/* ---------- 14. File upload ---------- */
+$('btnBrowse').onclick = () => $('fileHidden').click();
+function fileNames(input) { return [...input.files].map(f => `${f.name} (${f.size} bytes)`).join(', ') || 'none'; }
+['fileSingle','fileMultiple','fileImage','fileHidden'].forEach(i => $(i).addEventListener('change', () => $('uploadOutput').textContent = `${i}: ${fileNames($(i))}`));
+$('btnUpload').onclick = () => {
+  const all = ['fileSingle','fileMultiple','fileImage','fileHidden'].flatMap(i => [...$(i).files]);
+  $('uploadOutput').textContent = all.length ? `Uploaded ${all.length} file(s): ${all.map(f => f.name).join(', ')}` : 'No file selected';
+};
+
+/* ---------- 15. Delayed ---------- */
+$('btnShowDelayed').onclick = () => {
+  $('delayedContainer').innerHTML = '';
+  setTimeout(() => { $('delayedContainer').innerHTML = '<button id="btnDelayedAppear" class="btn success delayed-btn">I appeared after 5 sec</button>'; $('btnDelayedAppear').onclick = e => e.target.textContent = 'Delayed button clicked'; }, 5000);
+};
+$('btnEnableDelayed').onclick = () => setTimeout(() => { $('txtDelayedEnable').disabled = false; $('txtDelayedEnable').placeholder = 'Now enabled'; }, 3000);
+$('btnChangeText').onclick = () => setTimeout(() => $('delayedText').textContent = 'Text Changed!', 4000);
+$('btnLoad').onclick = () => {
+  $('loadedData').innerHTML = ''; $('loadingSpinner').style.display = 'inline-block';
+  setTimeout(() => {
+    $('loadingSpinner').style.display = 'none';
+    $('loadedData').innerHTML = '<ul id="loadedList" class="loaded-list"><li>Record 1</li><li>Record 2</li><li>Record 3</li></ul>';
+  }, 3000);
+};
+$('btnRemoveDelayed').onclick = () => setTimeout(() => { const el = $('toBeRemoved'); if (el) el.remove(); }, 3000);
+$('btnVisible').onclick = () => setTimeout(() => $('hiddenElement').style.visibility = 'visible', 2000);
+$('btnProgress').onclick = () => {
+  let p = 0; $('btnProgress').disabled = true;
+  const t = setInterval(() => {
+    p += 10; $('progressFill').style.width = p + '%'; $('progressText').textContent = p === 100 ? 'Completed!' : p + '%';
+    if (p >= 100) { clearInterval(t); $('btnProgress').disabled = false; }
+  }, 400);
+};
+
+/* ---------- 16. Shadow DOM ---------- */
+class ShadowLogin extends HTMLElement {
+  constructor() {
+    super();
+    const root = this.attachShadow({ mode: 'open' });
+    root.innerHTML = `
+      <style>
+        .box { border: 2px solid #8250df; padding: 12px; border-radius: 6px; }
+        input { padding: 6px; margin: 4px 0; width: 220px; }
+        button { padding: 6px 14px; background: #8250df; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        p { font-size: 13px; }
+      </style>
+      <div class="box" id="shadowBox">
+        <strong>Shadow Login</strong><br>
+        <input type="text" id="shadowUser" class="shadow-input" placeholder="Username"><br>
+        <input type="password" id="shadowPass" class="shadow-input" placeholder="Password"><br>
+        <button id="shadowLoginBtn" class="shadow-btn">Login</button>
+        <p id="shadowMsg" class="shadow-msg"></p>
+      </div>`;
+    root.getElementById('shadowLoginBtn').onclick = () => {
+      const u = root.getElementById('shadowUser').value, p = root.getElementById('shadowPass').value;
+      root.getElementById('shadowMsg').textContent = (u === 'admin' && p === 'admin123') ? 'Login successful. Welcome ' + u : 'Invalid credentials (try admin / admin123)';
+    };
+  }
+}
+customElements.define('shadow-login', ShadowLogin);
+class ShadowInner extends HTMLElement {
+  constructor() {
+    super();
+    const root = this.attachShadow({ mode: 'open' });
+    root.innerHTML = `<div style="border:2px dashed #2da44e;padding:8px;margin-top:6px">
+      <span id="innerShadowText" class="inner-shadow-text">Inner shadow content</span><br>
+      <input type="checkbox" id="innerShadowCheck" class="inner-shadow-check"><label for="innerShadowCheck">Inner shadow checkbox</label></div>`;
+  }
+}
+customElements.define('shadow-inner', ShadowInner);
+class ShadowOuter extends HTMLElement {
+  constructor() {
+    super();
+    const root = this.attachShadow({ mode: 'open' });
+    root.innerHTML = `<div style="border:2px solid #bf8700;padding:8px">
+      <span id="outerShadowText" class="outer-shadow-text">Outer shadow content</span><br>
+      <input type="text" id="outerShadowInput" class="outer-shadow-input" placeholder="Outer shadow input">
+      <shadow-inner id="innerShadowHost"></shadow-inner></div>`;
+  }
+}
+customElements.define('shadow-outer', ShadowOuter);
+
+/* ---------- 17. Registration form ---------- */
+$('registrationForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const rules = [
+    ['regName', v => v.trim().length >= 3, 'Name must be at least 3 characters'],
+    ['regUsername', v => /^[a-zA-Z0-9_.]{3,20}$/.test(v.trim()), 'Username must be 3-20 characters (letters, numbers, . and _ only)'],
+    ['regEmail', v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'Enter a valid email'],
+    ['regMobile', v => /^[6-9]\d{9}$/.test(v), 'Enter a valid 10 digit mobile number'],
+    ['regPassword', v => v.length >= 8, 'Password must be at least 8 characters'],
+    ['regConfirm', v => v === $('regPassword').value && v !== '', 'Passwords do not match'],
+    ['regCountry', v => v !== '', 'Please select a country']
+  ];
+  let ok = true;
+  rules.forEach(([id, fn, msg]) => {
+    const valid = fn($(id).value);
+    $(id).classList.toggle('invalid', !valid);
+    $(id + 'Error').textContent = valid ? '' : msg;
+    if (!valid) ok = false;
+  });
+  $('regTermsError').textContent = $('regTerms').checked ? '' : ' Please accept the terms';
+  if (!$('regTerms').checked) ok = false;
+  const out = $('registerOutput');
+  if (!ok) { out.innerHTML = '<span style="color:#d73a49" id="registerFail">Please fix the errors above</span>'; return; }
+
+  out.innerHTML = '<span class="spinner" id="registerSpinner"></span> Saving...';
+  $('btnRegister').disabled = true;
+  const fieldIds = { username: 'regUsername', fullName: 'regName', email: 'regEmail', mobile: 'regMobile', country: 'regCountry', password: 'regPassword' };
+  // short delay so you can practise waiting for the result
+  setTimeout(() => {
+    const res = UserStore.create({ username: $('regUsername').value, fullName: $('regName').value, email: $('regEmail').value, mobile: $('regMobile').value, country: $('regCountry').value, password: $('regPassword').value, role: 'Tester', status: 'Active' });
+    $('btnRegister').disabled = false;
+    if (!res.ok) {
+      Object.entries(res.errors || {}).forEach(([f, msg]) => { const id = fieldIds[f]; if (id) { $(id + 'Error').textContent = msg; $(id).classList.add('invalid'); } });
+      out.innerHTML = '<span style="color:#d73a49" id="registerFail"></span>';
+      $('registerFail').textContent = res.error;
+    } else {
+      out.innerHTML = '<span class="success-msg" id="registerSuccess"></span> <a href="login.html" id="lnkLoginNow">Login now</a>';
+      $('registerSuccess').textContent = `Registration successful for ${res.user.fullName}! Username: ${res.user.username} (ID ${res.user.id})`;
+    }
+  }, 800);
+});
+$('registrationForm').addEventListener('reset', () => {
+  document.querySelectorAll('#registrationForm .error-msg').forEach(s => s.textContent = '');
+  document.querySelectorAll('#registrationForm .invalid').forEach(s => s.classList.remove('invalid'));
+  $('registerOutput').textContent = 'Form reset';
+});
+</script>
+</body>
+</html>
