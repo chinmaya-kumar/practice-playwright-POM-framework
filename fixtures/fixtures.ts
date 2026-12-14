@@ -14,9 +14,11 @@ export const test = base.extend<PageFixtures>({
     await use(new LoginPage(page));
   },
   homePage: async ({ page }, use) => {
+    await page.goto('/home');            // open app, already logged in
     await use(new HomePage(page));
   },
   employeePage: async({ page }, use) => {
+    await page.goto('/home');            // open app, already logged in
     await use(new EmployeePage(page));
   }
 

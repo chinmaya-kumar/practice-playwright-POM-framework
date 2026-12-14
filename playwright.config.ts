@@ -4,6 +4,7 @@ import * as path from 'path';
 import { ENV, STORAGE_STATE } from './config/env.config';
 
 const isCI = !!process.env.CI;
+const FULL_HD = { width: 1920, height: 1080 };
 
 const specProject = {
   testDir: './tests',
@@ -18,19 +19,19 @@ type SuiteFile = { specs: string[]; tag?: string };
 const suitesDir = path.join(__dirname, 'suites');
 const suiteProjects = fs.existsSync(suitesDir)
   ? fs
-      .readdirSync(suitesDir)
-      .filter((file) => file.endsWith('.suite.json'))
-      .map((file) => {
-        const suite: SuiteFile = JSON.parse(
-          fs.readFileSync(path.join(suitesDir, file), 'utf-8'),
-        );
-        return {
-          ...specProject,
-          name: file.replace('.suite.json', ''),
-          testMatch: suite.specs.map((spec) => `**/${spec}`),
-          ...(suite.tag && { grep: new RegExp(suite.tag) }),
-        };
-      })
+    .readdirSync(suitesDir)
+    .filter((file) => file.endsWith('.suite.json'))
+    .map((file) => {
+      const suite: SuiteFile = JSON.parse(
+        fs.readFileSync(path.join(suitesDir, file), 'utf-8'),
+      );
+      return {
+        ...specProject,
+        name: file.replace('.suite.json', ''),
+        testMatch: suite.specs.map((spec) => `**/${spec}`),
+        ...(suite.tag && { grep: new RegExp(suite.tag) }),
+      };
+    })
   : [];
 
 export default defineConfig({
@@ -54,21 +55,39 @@ export default defineConfig({
   // ---------- Reporting ----------
   reporter: [
     ['list'],
-    ['html', { open: 'never', outputFolder: 'playwright-report' }],
-    ['junit', { outputFile: 'test-results/junit.xml' }],
+    ['html', { open: 'never' }],
+    ['allure-playwright', {
+      resultsDir: 'allure-results',
+      detail: true,                       // set false to hide raw Playwright steps (click, fill...)
+      suiteTitle: true,
+      environmentInfo: {
+        Browser: ENV.browser,
+        BaseURL: ENV.baseUrl,
+        Headless: String(ENV.headless),
+      },
+    }],
   ],
 
   // ---------- Shared browser settings ----------
-    use: {
+  use: {
     baseURL: ENV.baseUrl,
     channel: ENV.channel,
     headless: ENV.headless,
+
+    // Headed: real maximized window. Headless: fixed Full HD "screen".
+    // Do not add devices[...] to any project - it conflicts with viewport: null.
+    viewport: ENV.headless ? FULL_HD : null,
+    launchOptions: {
+      args: ENV.headless
+        ? [`--window-size=${FULL_HD.width},${FULL_HD.height}`]
+        : ['--start-maximized'],
+    },
 
     actionTimeout: 20000,                 // 20 seconds for click, fill, selectOption etc.
     navigationTimeout: 120000,            // 2 minutes for goto, reload, waitForURL
 
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: { mode: 'retain-on-failure', size: FULL_HD },
     trace: isCI ? 'on-first-retry' : 'retain-on-failure',
   },
 

@@ -30,10 +30,12 @@ export default defineConfig(
     files: ['tests/**/*.ts'],
     extends: [playwright.configs['flat/recommended']],
     rules: {
+      'playwright/no-skipped-test': ['warn', { allowConditional: true }],
       'playwright/no-wait-for-timeout': 'off', // or 'warn' to keep the reminder
       'playwright/no-conditional-in-test': 'off',
       'playwright/expect-expect': 'off',
       'playwright/valid-title': 'off',
+      'playwright/no-networkidle': 'off',
     },
   },
 );

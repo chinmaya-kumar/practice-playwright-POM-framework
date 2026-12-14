@@ -1,4 +1,4 @@
 {
-  "specs": ["home.spec.ts"],
+  "specs": ["create-employee.spec.ts"],
   "tag": "@smoke"
 }
