@@ -1,6 +1,6 @@
 import { FrameLocator, Locator, Page, test } from "@playwright/test";
 import { BasePage } from "./BasePage";
-import { Employee } from "../test-data/Employee";
+import { NewEmployee, UpdateEmployee } from "../test-data/Employee";
 
 export class EmployeePage extends BasePage {
     readonly iframe: FrameLocator;
@@ -23,7 +23,9 @@ export class EmployeePage extends BasePage {
     readonly SelectLocationListBox: Locator;
     readonly MoveLocationToRight: Locator;
     readonly LocationPickListSelectBtn: Locator;
+    readonly GenderCmb: Locator;
     readonly EmployeeSaveBtn: Locator;
+    readonly EmployeeListRows: Locator;
 
     constructor(page: Page) {
         super(page);
@@ -47,7 +49,15 @@ export class EmployeePage extends BasePage {
         this.SelectLocationListBox = this.fancyFancyFrame.locator('#LocationListbox1').nth(0);
         this.MoveLocationToRight = this.fancyFancyFrame.locator('#spMoveSelectedRight').first();
         this.LocationPickListSelectBtn = this.fancyFancyFrame.locator('#btnSelect');
+        this.GenderCmb = this.fancyFrame.locator('#Gender');
         this.EmployeeSaveBtn = this.fancyFrame.locator('#Btn_Save');
+        this.EmployeeListRows = this.iframe.locator("#tblEmployeeList tbody tr");
+    }
+
+    employeeFirstNameLink(empID: string): Locator {
+        const exactId = new RegExp(`^\\s*${empID.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
+        return this.EmployeeListRows.filter({ has: this.iframe.locator('td:nth-child(2)', { hasText: exactId }) })
+            .locator('a[id^="lnktblEmployeeListFirstName"]');
     }
 
     async navigateToEmployeeListScreen(): Promise<void> {
@@ -73,7 +83,7 @@ export class EmployeePage extends BasePage {
         });
     }
 
-    async createEmployee(employee: Employee): Promise<void> {
+    async createEmployee(employee: NewEmployee): Promise<void> {
         await test.step(`Create employee "${employee.employeeID}"`, async () => {
             await this.attach('Employee test data', employee);
 
@@ -103,4 +113,41 @@ export class EmployeePage extends BasePage {
             await this.log(`Employee "${employee.employeeID}" saved`, 'PASS');
         });
     }
+
+    async clickEmployeeRecordInEmployeeListScreen(empID: string): Promise<void> {
+        await test.step(`Open employee "${empID}" from Employee list`, async () => {
+            const firstNameLink = this.employeeFirstNameLink(empID);
+
+            // Row may be on another DataTables page — filter by Employee ID if it isn't on screen.
+            if (!(await this.isVisible(firstNameLink, `First Name link for "${empID}"`))) {
+                const found = await this.filterEmployeeID(empID);
+                if (!found) {
+                    throw new Error(`Employee "${empID}" not found in Employee list`);
+                }
+            }
+
+            await this.verifyVisible(firstNameLink, `First Name link for "${empID}"`, 10000);
+            await this.click(firstNameLink, `First Name link for "${empID}"`);
+
+            // Link opens the Add/Edit Employee modal (fancybox).
+            await this.verifyVisible(this.EmployeeIDTxt, 'Employee ID field in edit popup', 30000);
+            await this.screenshot(`Employee "${empID}" opened`);
+            await this.log(`Employee "${empID}" opened from Employee list`, 'PASS');
+        });
+    }
+
+    async updateEmployee(data: UpdateEmployee): Promise<void> {
+        await test.step(`Update employee "${data.employeeID}"`, async () => {
+            await this.attach('Employee test data', data);
+            await this.fill(this.EmployeeFirstName, data.FirstName, 'First Name');
+            await this.fill(this.EmployeeLastName, data.LastName, 'Last Name');
+            await this.selectOption(this.GenderCmb, { value: data.Gender }, 'Employee Gender', { blur: true });
+            await this.selectOption(this.EmploymentStatusCmb, { label: data.EmploymentStatus }, 'Employment Status', { blur: true });
+            await this.click(this.EmployeeSaveBtn, 'Employee Save button');
+            await this.waitForPageSettle(5);
+            await this.screenshot('After saving employee');
+            await this.log(`Employee "${data.employeeID}" updated`, 'PASS');
+        });
+    }
+
 }

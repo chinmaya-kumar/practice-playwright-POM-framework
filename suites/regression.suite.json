@@ -1,3 +1,9 @@
 {
-  "specs": ["login.spec.ts", "home.spec.ts", "create-employee.spec.ts"]
+  "specs": [
+    "login.spec.ts",
+    "home.spec.ts",
+    "create-employee.spec.ts",
+    "update-employee.spec.ts"
+  ],
+  "tag": "@regression"
 }
